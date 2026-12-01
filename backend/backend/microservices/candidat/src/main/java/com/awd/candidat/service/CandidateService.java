@@ -1,7 +1,9 @@
 package com.awd.candidat.service;
 
+import com.awd.candidat.client.JobClient;
 import com.awd.candidat.dto.CandidateRequest;
 import com.awd.candidat.dto.CandidateResponse;
+import com.awd.candidat.dto.JobDTO;
 import com.awd.candidat.entity.Address;
 import com.awd.candidat.entity.Candidate;
 import com.awd.candidat.exception.ConflictException;
@@ -19,10 +21,14 @@ public class CandidateService {
 
     private final CandidateRepository candidateRepository;
     private final AddressService addressService;
+    /** Client Feign vers le micro-service Job. */
+    private final JobClient jobServiceClient;
 
-    public CandidateService(CandidateRepository candidateRepository, AddressService addressService) {
+    public CandidateService(CandidateRepository candidateRepository, AddressService addressService,
+                            JobClient jobServiceClient) {
         this.candidateRepository = candidateRepository;
         this.addressService = addressService;
+        this.jobServiceClient = jobServiceClient;
     }
 
     @Transactional(readOnly = true)
@@ -85,6 +91,35 @@ public class CandidateService {
         Candidate candidate = getCandidate(candidateId);
         candidate.setAddress(null);
         return CandidatMapper.toResponse(candidateRepository.saveAndFlush(candidate));
+    }
+
+    // ---------- Atelier OpenFeign ----------
+
+    /** Scénario 1 : liste des jobs, lue dans le micro-service Job. */
+    @Transactional(readOnly = true)
+    public List<JobDTO> getJobs() {
+        return jobServiceClient.findAll();
+    }
+
+    /** Scénario 1 : un job par id. Un 404 du service Job lève FeignException.NotFound (-> 404). */
+    @Transactional(readOnly = true)
+    public JobDTO getJobById(Long id) {
+        return jobServiceClient.findById(id);
+    }
+
+    /** Scénario 2 : jobs favoris du candidat, détaillés par appel au service Job. */
+    @Transactional(readOnly = true)
+    public List<JobDTO> getFavoriteJobs(Long candidateId) {
+        List<Long> jobIds = getCandidate(candidateId).getFavoriteJobs().stream().sorted().toList();
+        return jobIds.stream().map(jobServiceClient::findById).toList();
+    }
+
+    /** Scénario 2 : ajoute un job aux favoris, après avoir vérifié qu'il existe dans le service Job. */
+    public void saveFavoriteJob(Long candidateId, Long jobId) {
+        Candidate candidate = getCandidate(candidateId);
+        jobServiceClient.findById(jobId); // FeignException.NotFound si le job n'existe pas
+        candidate.getFavoriteJobs().add(jobId);
+        candidateRepository.save(candidate);
     }
 
     private Candidate getCandidate(Long id) {

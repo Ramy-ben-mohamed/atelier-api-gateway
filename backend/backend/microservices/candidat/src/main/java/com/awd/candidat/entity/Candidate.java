@@ -2,6 +2,9 @@ package com.awd.candidat.entity;
 
 import jakarta.persistence.*;
 
+import java.util.HashSet;
+import java.util.Set;
+
 @Entity
 @Table(name = "candidate")
 public class Candidate {
@@ -27,6 +30,15 @@ public class Candidate {
     @OneToOne(cascade = CascadeType.ALL)
     @JoinColumn(name = "address_id", referencedColumnName = "id", unique = true)
     private Address address;
+
+    /**
+     * Atelier OpenFeign : identifiants des jobs favoris (les jobs restent dans le micro-service Job).
+     * Persistés comme simples valeurs dans la table candidate_favorite_jobs.
+     */
+    @ElementCollection
+    @CollectionTable(name = "candidate_favorite_jobs", joinColumns = @JoinColumn(name = "candidate_id"))
+    @Column(name = "job_id")
+    private Set<Long> favoriteJobs = new HashSet<>();
 
     public Candidate() {
     }
@@ -61,4 +73,7 @@ public class Candidate {
     public void setEmail(String email) { this.email = email; }
 
     public Address getAddress() { return address; }
+
+    public Set<Long> getFavoriteJobs() { return favoriteJobs; }
+    public void setFavoriteJobs(Set<Long> favoriteJobs) { this.favoriteJobs = favoriteJobs; }
 }

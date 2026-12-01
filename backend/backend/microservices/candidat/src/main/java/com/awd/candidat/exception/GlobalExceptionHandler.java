@@ -1,5 +1,6 @@
 package com.awd.candidat.exception;
 
+import feign.FeignException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -24,6 +25,19 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(ConflictException.class)
     public ProblemDetail handleConflict(ConflictException ex) {
         return problem(HttpStatus.CONFLICT, "Conflict", ex.getMessage());
+    }
+
+    /** OpenFeign : le service Job a répondu 404 (job inexistant). */
+    @ExceptionHandler(FeignException.NotFound.class)
+    public ProblemDetail handleJobNotFound(FeignException.NotFound ex) {
+        return problem(HttpStatus.NOT_FOUND, "Resource not found", "Job not found in the Job service");
+    }
+
+    /** OpenFeign : le service Job est injoignable ou a répondu par une autre erreur. */
+    @ExceptionHandler(FeignException.class)
+    public ProblemDetail handleJobServiceError(FeignException ex) {
+        return problem(HttpStatus.SERVICE_UNAVAILABLE, "Job service unavailable",
+                "The Job service could not be reached or returned an error (status " + ex.status() + ")");
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)

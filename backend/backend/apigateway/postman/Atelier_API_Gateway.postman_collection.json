@@ -6,9 +6,18 @@
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
-    { "key": "gateway", "value": "http://localhost:8085" },
-    { "key": "candidateId", "value": "1" },
-    { "key": "jobId", "value": "1" }
+    {
+      "key": "gateway",
+      "value": "http://localhost:8085"
+    },
+    {
+      "key": "candidateId",
+      "value": "1"
+    },
+    {
+      "key": "jobId",
+      "value": "1"
+    }
   ],
   "item": [
     {
@@ -41,15 +50,26 @@
           ],
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"firstname\": \"Ali\",\n  \"lastname\": \"Ben Salah\",\n  \"email\": \"{{uniqueEmail}}\",\n  \"address\": {\n    \"street\": \"Avenue Habib Bourguiba\",\n    \"houseNumber\": \"12B\",\n    \"zipCode\": \"1001\"\n  }\n}"
             },
             "url": {
               "raw": "{{gateway}}/candidat/mic1/candidates",
-              "host": ["{{gateway}}"],
-              "path": ["candidat", "mic1", "candidates"]
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "candidat",
+                "mic1",
+                "candidates"
+              ]
             }
           }
         },
@@ -74,8 +94,15 @@
             "header": [],
             "url": {
               "raw": "{{gateway}}/candidat/mic1/candidates/{{candidateId}}",
-              "host": ["{{gateway}}"],
-              "path": ["candidat", "mic1", "candidates", "{{candidateId}}"]
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "candidat",
+                "mic1",
+                "candidates",
+                "{{candidateId}}"
+              ]
             }
           }
         },
@@ -98,8 +125,14 @@
             "header": [],
             "url": {
               "raw": "{{gateway}}/candidat/mic1/candidates",
-              "host": ["{{gateway}}"],
-              "path": ["candidat", "mic1", "candidates"]
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "candidat",
+                "mic1",
+                "candidates"
+              ]
             }
           }
         },
@@ -122,8 +155,14 @@
             "header": [],
             "url": {
               "raw": "{{gateway}}/candidat/v3/api-docs",
-              "host": ["{{gateway}}"],
-              "path": ["candidat", "v3", "api-docs"]
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "candidat",
+                "v3",
+                "api-docs"
+              ]
             }
           }
         }
@@ -153,8 +192,14 @@
             "header": [],
             "url": {
               "raw": "{{gateway}}/jobs/api/jobs",
-              "host": ["{{gateway}}"],
-              "path": ["jobs", "api", "jobs"]
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "jobs",
+                "api",
+                "jobs"
+              ]
             }
           }
         },
@@ -178,8 +223,15 @@
             "header": [],
             "url": {
               "raw": "{{gateway}}/jobs/api/jobs/{{jobId}}",
-              "host": ["{{gateway}}"],
-              "path": ["jobs", "api", "jobs", "{{jobId}}"]
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "jobs",
+                "api",
+                "jobs",
+                "{{jobId}}"
+              ]
             }
           }
         },
@@ -202,8 +254,14 @@
             "header": [],
             "url": {
               "raw": "{{gateway}}/jobs/api/categories",
-              "host": ["{{gateway}}"],
-              "path": ["jobs", "api", "categories"]
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "jobs",
+                "api",
+                "categories"
+              ]
             }
           }
         },
@@ -226,8 +284,150 @@
             "header": [],
             "url": {
               "raw": "{{gateway}}/jobs/v3/api-docs",
-              "host": ["{{gateway}}"],
-              "path": ["jobs", "v3", "api-docs"]
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "jobs",
+                "v3",
+                "api-docs"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Candidat -> Job (OpenFeign)",
+      "description": "Atelier Communication entre micro-services : Candidat appelle Job avec OpenFeign. Lancer après les dossiers Candidat et Job (candidateId et jobId sont alors renseignés).",
+      "item": [
+        {
+          "name": "Lister les jobs depuis Candidat (Feign)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Tableau de jobs\", () => pm.expect(body).to.be.an('array'));",
+                  "if (body.length > 0) { pm.collectionVariables.set(\"jobId\", body[0].id); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{gateway}}/candidat/mic1/candidates/jobs",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "candidat",
+                "mic1",
+                "candidates",
+                "jobs"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Job par ID depuis Candidat (Feign)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Champs du JobDTO\", () => pm.expect(pm.response.json()).to.have.all.keys('id','name','available'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{gateway}}/candidat/mic1/candidates/jobs/{{jobId}}",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "candidat",
+                "mic1",
+                "candidates",
+                "jobs",
+                "{{jobId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Ajouter un job aux favoris (Feign)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Message de confirmation\", () => pm.expect(pm.response.text()).to.eql('Job saved as favorite successfully.'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{gateway}}/candidat/mic1/candidates/{{candidateId}}/favorite-jobs/{{jobId}}",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "candidat",
+                "mic1",
+                "candidates",
+                "{{candidateId}}",
+                "favorite-jobs",
+                "{{jobId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Lister les jobs favoris du candidat (Feign)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Le job ajouté est dans les favoris\", () => pm.expect(pm.response.json().map(j => String(j.id))).to.include(String(pm.collectionVariables.get(\"jobId\"))));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{gateway}}/candidat/mic1/candidates/{{candidateId}}/favorite-jobs",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "candidat",
+                "mic1",
+                "candidates",
+                "{{candidateId}}",
+                "favorite-jobs"
+              ]
             }
           }
         }

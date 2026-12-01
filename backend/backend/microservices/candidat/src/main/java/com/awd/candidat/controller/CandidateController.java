@@ -2,6 +2,7 @@ package com.awd.candidat.controller;
 
 import com.awd.candidat.dto.CandidateRequest;
 import com.awd.candidat.dto.CandidateResponse;
+import com.awd.candidat.dto.JobDTO;
 import com.awd.candidat.service.CandidateService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -9,7 +10,9 @@ import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import feign.FeignException;
 import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -103,5 +106,49 @@ public class CandidateController {
             content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
     public CandidateResponse removeAddress(@Parameter(description = "Candidate id", example = "1") @PathVariable Long id) {
         return candidateService.removeAddress(id);
+    }
+
+    // ---------- Atelier OpenFeign : appels vers le micro-service Job ----------
+
+    @GetMapping("/jobs")
+    @Operation(summary = "List the jobs of the Job service (OpenFeign)")
+    @ApiResponse(responseCode = "200", description = "Jobs returned by the Job service")
+    @ApiResponse(responseCode = "503", description = "Job service unavailable",
+            content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
+    public List<JobDTO> getAllJobs() {
+        return candidateService.getJobs();
+    }
+
+    @GetMapping("/jobs/{id}")
+    @Operation(summary = "Get a job of the Job service by id (OpenFeign)")
+    @ApiResponse(responseCode = "200", description = "Job found")
+    @ApiResponse(responseCode = "404", description = "Job not found",
+            content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
+    public JobDTO getJobById(@Parameter(description = "Job id", example = "1") @PathVariable("id") Long id) {
+        return candidateService.getJobById(id);
+    }
+
+    @GetMapping("/{id}/favorite-jobs")
+    @Operation(summary = "List the candidate's favorite jobs (details read from the Job service)")
+    @ApiResponse(responseCode = "200", description = "Favorite jobs")
+    @ApiResponse(responseCode = "404", description = "Candidate not found",
+            content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
+    public List<JobDTO> getFavoriteJobs(@Parameter(description = "Candidate id", example = "1") @PathVariable("id") Long id) {
+        return candidateService.getFavoriteJobs(id);
+    }
+
+    @PostMapping("/{id}/favorite-jobs/{jobId}")
+    @Operation(summary = "Add a job to the candidate's favorites", description = "No request body.")
+    @ApiResponse(responseCode = "200", description = "Job saved as favorite")
+    @ApiResponse(responseCode = "404", description = "Candidate or job not found")
+    public ResponseEntity<String> saveFavoriteJob(
+            @Parameter(description = "Candidate id", example = "1") @PathVariable("id") Long id,
+            @Parameter(description = "Job id", example = "1") @PathVariable("jobId") Long jobId) {
+        try {
+            candidateService.saveFavoriteJob(id, jobId);
+        } catch (FeignException.NotFound ex) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Job not found with ID: " + jobId);
+        }
+        return ResponseEntity.ok("Job saved as favorite successfully.");
     }
 }

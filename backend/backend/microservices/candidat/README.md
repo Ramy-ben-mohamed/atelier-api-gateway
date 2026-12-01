@@ -44,6 +44,7 @@ POST /api/candidates
 ## Structure
 ```
 com.awd.candidat
+├── client       JobClient (client OpenFeign vers le micro-service Job)
 ├── config       OpenApiConfig (Swagger info)
 ├── controller   CandidateController, AddressController
 ├── dto          request/response records with validation + @Schema
@@ -54,4 +55,33 @@ com.awd.candidat
 └── service      CandidateService, AddressService
 ```
 
-Tests: `mvn test` (integration tests with MockMvc).
+Tests: `mvn test` (integration tests with MockMvc ; `JobFeignIntegrationTest` simule le service Job).
+
+## Atelier OpenFeign : communication Candidat -> Job
+
+Candidat appelle Job de façon **synchrone** avec un client Feign déclaratif (`client/JobClient`).
+
+- Dépendance `spring-cloud-starter-openfeign` + `@EnableFeignClients` sur `CandidatApplication`.
+- `@FeignClient(name = "job", url = "${job-service.url:}")` : avec `job-service.url` vide (défaut),
+  Feign découvre Job **via Eureka** et Spring Cloud LoadBalancer. Pour l'appel direct de l'énoncé
+  (sans Eureka) : `job-service.url=http://localhost:8082` et `eureka.client.enabled=false`.
+- `dto/JobDTO` : `id`, `name`, `available` (sous-ensemble de `JobResponse`), non persisté.
+- `Candidate.favoriteJobs` : `@ElementCollection Set<Long>` -> table `candidate_favorite_jobs`
+  (seuls les identifiants sont stockés, les jobs restent dans le service Job).
+
+| Scénario | Méthode | URL directe (8081) | Via la Gateway (8085) |
+|---|---|---|---|
+| 1 - liste des jobs | GET | `/mic1/candidates/jobs` | `/candidat/mic1/candidates/jobs` |
+| 1 - job par id | GET | `/mic1/candidates/jobs/{id}` | `/candidat/mic1/candidates/jobs/{id}` |
+| 2 - ajouter un favori | POST | `/mic1/candidates/{id}/favorite-jobs/{jobId}` | `/candidat/mic1/candidates/{id}/favorite-jobs/{jobId}` |
+| 2 - lister les favoris | GET | `/mic1/candidates/{id}/favorite-jobs` | `/candidat/mic1/candidates/{id}/favorite-jobs` |
+
+> L'énoncé utilise `/api/candidates` ; ce projet expose `/mic1/candidates`.
+
+Réponses :
+- `POST .../favorite-jobs/{jobId}` -> `200 Job saved as favorite successfully.` ; job inexistant -> `404 Job not found with ID: {jobId}` ;
+  candidat inexistant -> 404. Ajouter deux fois le même job ne crée pas de doublon (`Set`).
+- `GET .../jobs/{id}` avec un job inexistant -> 404 (`FeignException.NotFound` traduite par `GlobalExceptionHandler`).
+- Service Job arrêté -> `503 Job service unavailable` au lieu d'une erreur 500.
+
+Démarrage : Eureka (8761), Job (8082), Candidat (8081), puis éventuellement la Gateway (8085).

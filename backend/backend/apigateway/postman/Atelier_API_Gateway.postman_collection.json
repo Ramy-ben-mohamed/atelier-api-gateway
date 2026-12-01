@@ -1,0 +1,237 @@
+{
+  "info": {
+    "_postman_id": "6f1d3c2a-8b4e-4c1a-9a57-0e4b7d2a6c10",
+    "name": "Atelier API Gateway",
+    "description": "Atelier n°6 - Requêtes vers les microservices Candidat et Job, toutes envoyées à la Gateway (http://localhost:8085).\n\nLa Gateway retire son préfixe (StripPrefix=1) :\n- /candidat/** -> lb://candidat/**\n- /jobs/**     -> lb://job/**",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "gateway", "value": "http://localhost:8085" },
+    { "key": "candidateId", "value": "1" },
+    { "key": "jobId", "value": "1" }
+  ],
+  "item": [
+    {
+      "name": "Candidat",
+      "item": [
+        {
+          "name": "Créer un candidat (via Gateway)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 201\", () => pm.response.to.have.status(201));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Le corps contient un id\", () => pm.expect(body.id).to.be.a('number'));",
+                  "pm.collectionVariables.set(\"candidateId\", body.id);"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set(\"uniqueEmail\", `ali.${Date.now()}@example.com`);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstname\": \"Ali\",\n  \"lastname\": \"Ben Salah\",\n  \"email\": \"{{uniqueEmail}}\",\n  \"address\": {\n    \"street\": \"Avenue Habib Bourguiba\",\n    \"houseNumber\": \"12B\",\n    \"zipCode\": \"1001\"\n  }\n}"
+            },
+            "url": {
+              "raw": "{{gateway}}/candidat/mic1/candidates",
+              "host": ["{{gateway}}"],
+              "path": ["candidat", "mic1", "candidates"]
+            }
+          }
+        },
+        {
+          "name": "Récupérer un candidat par ID (via Gateway)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Bon candidat renvoyé\", () => pm.expect(String(body.id)).to.eql(String(pm.collectionVariables.get(\"candidateId\"))));",
+                  "pm.test(\"Champs attendus\", () => pm.expect(body).to.have.property('email'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{gateway}}/candidat/mic1/candidates/{{candidateId}}",
+              "host": ["{{gateway}}"],
+              "path": ["candidat", "mic1", "candidates", "{{candidateId}}"]
+            }
+          }
+        },
+        {
+          "name": "Lister les candidats (via Gateway)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Le corps est un tableau\", () => pm.expect(pm.response.json()).to.be.an('array'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{gateway}}/candidat/mic1/candidates",
+              "host": ["{{gateway}}"],
+              "path": ["candidat", "mic1", "candidates"]
+            }
+          }
+        },
+        {
+          "name": "Documentation OpenAPI Candidat (via Gateway)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Document OpenAPI\", () => pm.expect(pm.response.json()).to.have.property('openapi'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{gateway}}/candidat/v3/api-docs",
+              "host": ["{{gateway}}"],
+              "path": ["candidat", "v3", "api-docs"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Job",
+      "item": [
+        {
+          "name": "Lister les jobs (via Gateway)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Le corps est un tableau\", () => pm.expect(body).to.be.an('array'));",
+                  "if (body.length > 0) { pm.collectionVariables.set(\"jobId\", body[0].id); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{gateway}}/jobs/api/jobs",
+              "host": ["{{gateway}}"],
+              "path": ["jobs", "api", "jobs"]
+            }
+          }
+        },
+        {
+          "name": "Récupérer un job par ID (via Gateway)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Bon job renvoyé\", () => pm.expect(String(body.id)).to.eql(String(pm.collectionVariables.get(\"jobId\"))));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{gateway}}/jobs/api/jobs/{{jobId}}",
+              "host": ["{{gateway}}"],
+              "path": ["jobs", "api", "jobs", "{{jobId}}"]
+            }
+          }
+        },
+        {
+          "name": "Lister les catégories (via Gateway)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Le corps est un tableau\", () => pm.expect(pm.response.json()).to.be.an('array'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{gateway}}/jobs/api/categories",
+              "host": ["{{gateway}}"],
+              "path": ["jobs", "api", "categories"]
+            }
+          }
+        },
+        {
+          "name": "Documentation OpenAPI Job (via Gateway)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Document OpenAPI\", () => pm.expect(pm.response.json()).to.have.property('openapi'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{gateway}}/jobs/v3/api-docs",
+              "host": ["{{gateway}}"],
+              "path": ["jobs", "v3", "api-docs"]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

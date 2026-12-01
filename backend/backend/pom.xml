@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  POM agrégateur (sans code) : permet d'ouvrir backend/backend dans IntelliJ et d'importer
+  d'un coup tous les modules Maven, et de tout construire avec "mvn clean install" depuis ce dossier.
+  Chaque module garde son propre parent Spring Boot et ses propres versions.
+-->
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <groupId>tn.esprit</groupId>
+    <artifactId>backend</artifactId>
+    <version>0.0.1-SNAPSHOT</version>
+    <packaging>pom</packaging>
+    <name>backend</name>
+
+    <modules>
+        <module>eureka</module>
+        <module>apigateway</module>
+        <module>microservices/candidat</module>
+        <module>microservices/job</module>
+        <module>microservices/canditature</module>
+    </modules>
+</project>

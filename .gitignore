@@ -1,0 +1,26 @@
+# Build
+target/
+out/
+*.class
+*.log
+
+# IDE
+.idea/
+*.iml
+.vscode/
+
+# Node / Python
+node_modules/
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+
+# Bases locales H2
+*.mv.db
+*.trace.db
+
+# OS
+.DS_Store
+Thumbs.db
